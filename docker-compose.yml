@@ -1,0 +1,52 @@
+services:
+  mariadb:
+    image: mariadb:10.6
+    container_name: freepbx-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: strongrootpass
+      MYSQL_DATABASE: asterisk
+      MYSQL_USER: asterisk
+      MYSQL_PASSWORD: asteriskpass
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - core
+
+  freepbx:
+    image: tiredofit/freepbx:latest
+    container_name: freepbx
+    restart: unless-stopped
+    depends_on:
+      - mariadb
+    environment:
+      DB_EMBEDDED: "false"
+      DB_HOST: mariadb
+      DB_NAME: asterisk
+      DB_USER: asterisk
+      DB_PASS: asteriskpass
+
+      RTP_START: 10000
+      RTP_FINISH: 20000
+
+      TZ: America/New_York
+    ports:
+      - "80:80"
+      - "443:443"
+      - "5060:5060/udp"
+      - "5160:5160/udp"
+      - "16000-17000:16000-17000/udp"
+    volumes:
+      - freepbx_data:/data
+      - freepbx_logs:/var/log
+    networks:
+      - core
+
+networks:
+  core:
+    external: true
+
+volumes:
+  db_data:
+  freepbx_data:
+  freepbx_logs:
